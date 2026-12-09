@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minimalist Carry-On Packing &amp; Weight Optimizer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="model.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">One-Bag Travel &bull; Constraint Packing Planner</p>
+        <h1>Minimalist Carry-On Packing &amp; Weight Optimizer</h1>
+        <p class="hero-copy">
+          Pack for two-week international trips inside strict overhead dimensions (22&Prime; &times; 14&Prime; &times; 7&Prime;)
+          and airline weight limits. Drag gear modules, track volume utilization and weather layering,
+          and share templates via URL or JSON—no database required.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn-action" id="shareUrlButton" type="button" title="Copy shareable URL with full pack state">
+          Copy Share Link
+        </button>
+        <button class="btn-action btn-secondary" id="toggleJsonButton" type="button" title="Export or import JSON state">
+          JSON
+        </button>
+        <button class="btn-action btn-secondary" id="resetButton" type="button" title="Reset to default 2-week template">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <section class="json-drawer hidden" id="jsonDrawer" aria-label="JSON State Import and Export">
+      <div class="json-drawer-head">
+        <strong>Shareable JSON Pack State</strong>
+        <div class="json-drawer-actions">
+          <button class="btn-small" id="copyJsonButton" type="button">Copy JSON</button>
+          <button class="btn-small" id="applyJsonButton" type="button">Load JSON</button>
+          <button class="btn-small btn-ghost" id="closeJsonButton" type="button">Close</button>
+        </div>
+      </div>
+      <textarea id="jsonTextarea" rows="5" spellcheck="false" aria-label="Pack JSON"></textarea>
+    </section>
+
+    <div class="workspace">
+      <aside class="controls" aria-label="Bag and Trip Constraints">
+        <div class="panel-section">
+          <p class="section-label">Overhead Bag Constraints</p>
+          <div class="field-row">
+            <label for="bagPresetSelect">Airline / Bag Preset</label>
+            <select id="bagPresetSelect">
+              <option value="strict_22x14x7">Strict Carry-On (22" &times; 14" &times; 7", 7 kg)</option>
+              <option value="us_standard">US / Major Intl (22" &times; 14" &times; 9", 10 kg)</option>
+              <option value="eu_budget">EU / Budget (21.6" &times; 15.7" &times; 7.8", 8 kg)</option>
+              <option value="underseat">Underseat Personal (18" &times; 14" &times; 8", 5 kg)</option>
+            </select>
+          </div>
+
+          <div class="dims-grid">
+            <div class="dim-field">
+              <label for="lengthInput">Len (in)</label>
+              <input id="lengthInput" type="number" min="10" max="30" step="0.5" value="22">
+            </div>
+            <div class="dim-field">
+              <label for="widthInput">Wid (in)</label>
+              <input id="widthInput" type="number" min="8" max="24" step="0.5" value="14">
+            </div>
+            <div class="dim-field">
+              <label for="heightInput">Dep (in)</label>
+              <input id="heightInput" type="number" min="4" max="15" step="0.5" value="7">
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="maxWeightInput">Airline Weight Limit (kg)</label>
+              <input id="maxWeightInput" type="number" min="3" max="20" step="0.5" value="7">
+            </div>
+            <input id="maxWeightRange" type="range" min="3" max="20" step="0.5" value="7">
+            <div class="range-labels"><span>3 kg (6.6 lb)</span><span>20 kg (44 lb)</span></div>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="tareWeightInput">Empty Bag Tare Weight (kg)</label>
+              <input id="tareWeightInput" type="number" min="0.4" max="4.5" step="0.1" value="1.4">
+            </div>
+            <input id="tareWeightRange" type="range" min="0.4" max="4.5" step="0.1" value="1.4">
+            <div class="range-labels"><span>0.4 kg (Frameless)</span><span>4.5 kg (Hard Shell)</span></div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <p class="section-label">Trip Template &amp; Climate</p>
+          <div class="mode-tabs" role="tablist" aria-label="Trip templates">
+            <button class="mode-tab active" type="button" data-template="two_week_intl">2-Wk Intl</button>
+            <button class="mode-tab" type="button" data-template="business_sprint">4-Day Biz</button>
+            <button class="mode-tab" type="button" data-template="cold_alpine">Alpine</button>
+          </div>
+
+          <div class="field-row">
+            <label for="climateSelect">Weather Layering Profile</label>
+            <select id="climateSelect">
+              <option value="temperate">Temperate / 4-Season</option>
+              <option value="cold">Cold / Alpine Winter</option>
+              <option value="tropical">Tropical / Humid &amp; Rain</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div class="control-head">
+              <label for="tripDaysInput">Trip Duration (days)</label>
+              <input id="tripDaysInput" type="number" min="2" max="45" step="1" value="14">
+            </div>
+            <input id="tripDaysRange" type="range" min="2" max="45" step="1" value="14">
+          </div>
+
+          <div class="unit-toggle-row">
+            <span>Display Units</span>
+            <div class="unit-pills">
+              <button class="unit-pill active" type="button" data-unit="metric">kg / g</button>
+              <button class="unit-pill" type="button" data-unit="imperial">lb / oz</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <p class="section-label">Weather-Layering Checklist</p>
+          <ul class="checklist" id="checklistList"></ul>
+        </div>
+      </aside>
+
+      <section class="results" aria-label="Packing Optimizer Workspace">
+        <div class="metric-grid">
+          <article class="metric highlight" id="weightMetricCard">
+            <span>Total Weight (Tare + Gear)</span>
+            <strong id="metricWeight">0.00 kg</strong>
+            <small id="metricWeightSub">0.00 kg remaining</small>
+          </article>
+          <article class="metric" id="volumeMetricCard">
+            <span>Volume Utilization</span>
+            <strong id="metricVolume">0.0 L</strong>
+            <small id="metricVolumeSub">0% of 32.5 L usable</small>
+          </article>
+          <article class="metric">
+            <span>Packed Items</span>
+            <strong id="metricPieces">0 pcs</strong>
+            <small id="metricModules">0 gear modules</small>
+          </article>
+          <article class="metric">
+            <span>Weather Layers</span>
+            <strong id="metricChecklist">0 / 6</strong>
+            <small id="metricChecklistSub">Temperate / 4-Season</small>
+          </article>
+        </div>
+
+        <div class="insight-strip" id="insightStrip">
+          <div class="insight-mark" id="insightMark">✓</div>
+          <p id="insightText">Checking carry-on constraints...</p>
+        </div>
+
+        <article class="bars-shell">
+          <div class="bar-block">
+            <div class="bar-head">
+              <strong>Weight Budget</strong>
+              <span id="weightBarLabel">0 / 7.0 kg</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-seg seg-tare" id="weightTareBar" title="Empty bag tare weight"></div>
+              <div class="progress-seg seg-gear" id="weightGearBar" title="Packed gear weight"></div>
+            </div>
+          </div>
+
+          <div class="bar-block">
+            <div class="bar-head">
+              <strong>Volume Utilization by Category</strong>
+              <span id="volumeBarLabel">0.0 / 32.5 L</span>
+            </div>
+            <div class="progress-track" id="volumeStackedTrack"></div>
+            <div class="cat-legend" id="catLegend"></div>
+          </div>
+        </article>
+
+        <div class="drag-board">
+          <article class="board-panel dropzone" id="packedDropzone" aria-label="Carry-On Pack">
+            <div class="board-head">
+              <div>
+                <p class="section-label">Inside Carry-On</p>
+                <h2>Packed Modules</h2>
+              </div>
+              <span class="drop-hint">Drag items here or click +</span>
+            </div>
+            <div class="module-list" id="packedList"></div>
+          </article>
+
+          <article class="board-panel dropzone" id="lockerDropzone" aria-label="Gear Staging Locker">
+            <div class="board-head">
+              <div>
+                <p class="section-label">Gear Locker</p>
+                <h2>Available Modules</h2>
+              </div>
+              <select id="categoryFilterSelect" aria-label="Filter gear category">
+                <option value="all">All Categories</option>
+                <option value="clothing">Clothing &amp; Layering</option>
+                <option value="footwear">Footwear</option>
+                <option value="tech">Tech &amp; Power</option>
+                <option value="toiletries">Toiletries &amp; Meds</option>
+                <option value="edc">Documents &amp; EDC</option>
+              </select>
+            </div>
+            <div class="module-list" id="lockerList"></div>
+
+            <form class="custom-form" id="customItemForm">
+              <p class="section-label">Add Custom Gear Module</p>
+              <div class="custom-grid">
+                <input id="customName" type="text" placeholder="Item name (e.g. Camera)" required maxlength="40">
+                <select id="customCat">
+                  <option value="clothing">Clothing</option>
+                  <option value="footwear">Footwear</option>
+                  <option value="tech">Tech</option>
+                  <option value="toiletries">Toiletries</option>
+                  <option value="edc">EDC</option>
+                </select>
+                <input id="customWeight" type="number" placeholder="Grams" min="5" max="5000" step="5" required>
+                <input id="customVolume" type="number" placeholder="Liters" min="0.05" max="20" step="0.05" required>
+                <button class="btn-add-custom" type="submit">+ Add</button>
+              </div>
+            </form>
+          </article>
+        </div>
+
+        <article class="table-shell">
+          <div class="table-head">
+            <div>
+              <p class="section-label">Packing Manifest</p>
+              <h2>Itemized Weight &amp; Volume Breakdown</h2>
+            </div>
+            <button class="btn-export" id="exportCsvButton" type="button">Export CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Category</th>
+                  <th>Qty</th>
+                  <th>Unit Wt</th>
+                  <th>Total Wt</th>
+                  <th>Unit Vol</th>
+                  <th>Total Vol</th>
+                  <th>% of Gear Wt</th>
+                </tr>
+              </thead>
+              <tbody id="manifestTableBody"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
