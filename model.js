@@ -306,6 +306,50 @@
     return (kg * GRAMS_PER_KG) / GRAMS_PER_LB;
   }
 
+  // Partition the suitcase into rectangles whose areas match each module's liters.
+  // When over capacity, use the total packed volume so every module remains visible.
+  function layoutSuitcase(packedDetails, capacityL, aspectRatio = 1.8) {
+    const items = packedDetails
+      .filter((item) => item.totalVolumeL > 0)
+      .sort((a, b) => b.totalVolumeL - a.totalVolumeL);
+    const total = items.reduce((sum, item) => sum + item.totalVolumeL, 0);
+    if (total === 0) return [];
+
+    const tiles = [];
+    const fill = total / Math.max(total, capacityL);
+
+    function partition(start, end, liters, x, y, width, height) {
+      if (end - start === 1) {
+        tiles.push({ item: items[start], x, y, width, height });
+        return;
+      }
+
+      let split = start + 1;
+      let firstLiters = items[start].totalVolumeL;
+      while (split < end - 1) {
+        const nextLiters = firstLiters + items[split].totalVolumeL;
+        if (Math.abs(liters / 2 - nextLiters) >= Math.abs(liters / 2 - firstLiters)) break;
+        firstLiters = nextLiters;
+        split += 1;
+      }
+
+      const share = firstLiters / liters;
+      const restLiters = liters - firstLiters;
+      if (width * aspectRatio >= height) {
+        const firstWidth = width * share;
+        partition(start, split, firstLiters, x, y, firstWidth, height);
+        partition(split, end, restLiters, x + firstWidth, y, width - firstWidth, height);
+      } else {
+        const firstHeight = height * share;
+        partition(start, split, firstLiters, x, y, width, firstHeight);
+        partition(split, end, restLiters, x, y + firstHeight, width, height - firstHeight);
+      }
+    }
+
+    partition(0, items.length, total, 0, 0, fill, 1);
+    return tiles;
+  }
+
   function gramsToLbs(g) {
     return g / GRAMS_PER_LB;
   }
@@ -321,6 +365,7 @@
     TRIP_TEMPLATES,
     computeBagCapacityLiters,
     evaluatePack,
+    layoutSuitcase,
     kgToLbs,
     gramsToLbs
   };

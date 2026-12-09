@@ -66,3 +66,32 @@ test('cold alpine checklist flags missing down puffer if removed', () => {
   const pufferReq = res.checklist.find((c) => c.id === 'insulation');
   assert.equal(pufferReq.satisfied, false);
 });
+
+test('suitcase tiles represent packed volume with room reserved for free capacity', () => {
+  const pack = PackingModel.evaluatePack(makeDefaultState());
+  const tiles = PackingModel.layoutSuitcase(pack.packedDetails, pack.capacityL);
+  assert.equal(tiles.length, pack.packedDetails.length);
+
+  for (const tile of tiles) {
+    const expectedArea = tile.item.totalVolumeL / pack.capacityL;
+    assert.ok(Math.abs(tile.width * tile.height - expectedArea) < 1e-10);
+    assert.ok(tile.x >= 0 && tile.y >= 0);
+    assert.ok(tile.x + tile.width <= pack.volumeUtilPct / 100 + 1e-10);
+    assert.ok(tile.y + tile.height <= 1 + 1e-10);
+  }
+
+  for (const [index, tile] of tiles.entries()) {
+    for (const other of tiles.slice(index + 1)) {
+      const overlapWidth = Math.min(tile.x + tile.width, other.x + other.width) - Math.max(tile.x, other.x);
+      const overlapHeight = Math.min(tile.y + tile.height, other.y + other.height) - Math.max(tile.y, other.y);
+      assert.ok(overlapWidth < 1e-10 || overlapHeight < 1e-10);
+    }
+  }
+});
+
+test('suitcase layout shows every item when over capacity and no tiles when empty', () => {
+  const items = [{ totalVolumeL: 12 }, { totalVolumeL: 4 }];
+  const tiles = PackingModel.layoutSuitcase(items, 10);
+  assert.deepEqual(tiles.map((tile) => tile.width * tile.height), [0.75, 0.25]);
+  assert.deepEqual(PackingModel.layoutSuitcase([], 10), []);
+});

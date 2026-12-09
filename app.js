@@ -2,6 +2,15 @@
   'use strict';
 
   const STORAGE_KEY = 'carryon_optimizer_v1';
+  const CATEGORY_ICONS = {
+    clothing: '👕', footwear: '👟', tech: '🔌', toiletries: '🧴', edc: '🎒'
+  };
+  const GEAR_ICONS = {
+    'travel-pants': '👖', shorts: '🩳', 'merino-hoodie': '🧥', 'down-puffer': '🧥',
+    'rain-shell': '🧥', underwear: '🩲', 'merino-socks': '🧦', 'thermal-base': '👖',
+    'pack-sandals': '🩴', 'laptop-14': '💻', 'power-bank': '🔋', earbuds: '🎧',
+    'passport-pouch': '📘'
+  };
 
   function createDefaultState() {
     const bag = PackingModel.BAG_PRESETS.strict_22x14x7;
@@ -70,6 +79,7 @@
   let state = loadInitialState();
   let lastEval = null;
   let categoryFilter = 'all';
+  let selectedTileId = null;
 
   // Unit formatting
   function fmtWeightTotal(grams) {
@@ -99,6 +109,15 @@
 
   function getAllItems() {
     return [...PackingModel.GEAR_CATALOG, ...(state.customItems || [])];
+  }
+
+  function getGearIcon(item) {
+    return GEAR_ICONS[item.id] || CATEGORY_ICONS[item.category] || '📦';
+  }
+
+  function escapeHtml(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+    return String(value).replace(/[&<>"]/g, (char) => entities[char]);
   }
 
   function syncControlsFromState() {
@@ -219,29 +238,46 @@
       recalculate();
     });
 
-    // Drag & drop between Packed and Locker
+    const board = document.querySelector('.drag-board');
     const packedZone = document.getElementById('packedDropzone');
     const lockerZone = document.getElementById('lockerDropzone');
+    let draggedGear = null;
+
+    board.addEventListener('dragstart', (e) => {
+      const card = e.target.closest('[draggable="true"][data-source]');
+      if (!card) return;
+      draggedGear = { id: card.dataset.id, source: card.dataset.source };
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', draggedGear.id);
+    });
+
+    board.addEventListener('dragend', () => {
+      draggedGear = null;
+      packedZone.classList.remove('drag-over');
+      lockerZone.classList.remove('drag-over');
+    });
 
     const setupDropzone = (zoneEl, targetType) => {
       zoneEl.addEventListener('dragover', (e) => {
+        if (!draggedGear || draggedGear.source === targetType) return;
         e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
         zoneEl.classList.add('drag-over');
       });
-      zoneEl.addEventListener('dragleave', () => {
-        zoneEl.classList.remove('drag-over');
+      zoneEl.addEventListener('dragleave', (e) => {
+        if (!zoneEl.contains(e.relatedTarget)) zoneEl.classList.remove('drag-over');
       });
       zoneEl.addEventListener('drop', (e) => {
+        if (!draggedGear || draggedGear.source === targetType) return;
         e.preventDefault();
         zoneEl.classList.remove('drag-over');
-        const itemId = e.dataTransfer.getData('text/plain');
-        const sourceType = e.dataTransfer.getData('application/x-source');
-        if (!itemId) return;
+        const { id } = draggedGear;
+        draggedGear = null;
 
-        if (targetType === 'packed' && sourceType === 'locker') {
-          adjustQty(itemId, 1);
-        } else if (targetType === 'locker' && sourceType === 'packed') {
-          delete state.packed[itemId];
+        if (targetType === 'packed') {
+          adjustQty(id, 1);
+        } else {
+          delete state.packed[id];
           recalculate();
         }
       });
@@ -249,6 +285,27 @@
 
     setupDropzone(packedZone, 'packed');
     setupDropzone(lockerZone, 'locker');
+
+    board.addEventListener('click', (e) => {
+      const button = e.target.closest('button[data-act]');
+      if (!button) return;
+      const { act, id } = button.dataset;
+      if (act === 'inspect') {
+        selectedTileId = selectedTileId === id ? null : id;
+        renderSuitcaseDetail(lastEval);
+        return;
+      }
+
+      const list = button.closest('.module-list');
+      const buttons = Array.from(list.querySelectorAll(`[data-act="${act}"]`));
+      const index = buttons.indexOf(button);
+      adjustQty(id, act === 'inc' ? 1 : -1);
+      const updated = Array.from(list.querySelectorAll(`[data-act="${act}"]`));
+      const nextFocus = updated.find((entry) => entry.dataset.id === id)
+        || updated[Math.min(index, updated.length - 1)]
+        || packedZone.querySelector('summary');
+      nextFocus.focus({ preventScroll: true });
+    });
 
     // Shareable URL
     document.getElementById('shareUrlButton').addEventListener('click', () => {
@@ -416,15 +473,15 @@
     } else {
       packedList.innerHTML = evalRes.packedDetails
         .map((item) => `
-          <div class="gear-card" draggable="true" data-id="${item.id}" data-source="packed" style="border-left-color:${getCategoryColor(item.category)}">
+          <div class="gear-card" draggable="true" data-id="${escapeHtml(item.id)}" data-source="packed" style="border-left-color:${getCategoryColor(item.category)}">
             <div class="gear-info">
-              <div class="gear-name">${item.name}</div>
+              <div class="gear-name">${escapeHtml(item.name)}</div>
               <div class="gear-meta">${fmtWeightUnit(item.totalWeightG)} &bull; ${item.totalVolumeL.toFixed(2)} L</div>
             </div>
             <div class="gear-actions">
-              <button class="qty-btn" type="button" data-act="dec" data-id="${item.id}" aria-label="Decrease quantity">−</button>
-              <span class="qty-val">${item.qty}</span>
-              <button class="qty-btn" type="button" data-act="inc" data-id="${item.id}" aria-label="Increase quantity">+</button>
+              <button class="qty-btn" type="button" data-act="dec" data-id="${escapeHtml(item.id)}" aria-label="Remove one ${escapeHtml(item.name)}">−</button>
+              <span class="qty-val">${escapeHtml(item.qty)}</span>
+              <button class="qty-btn" type="button" data-act="inc" data-id="${escapeHtml(item.id)}" aria-label="Pack one more ${escapeHtml(item.name)}">+</button>
             </div>
           </div>
         `)
@@ -437,33 +494,59 @@
         const packedQty = state.packed[item.id] || 0;
         const badge = packedQty > 0 ? ` (${packedQty} packed)` : '';
         return `
-          <div class="gear-card" draggable="true" data-id="${item.id}" data-source="locker" style="border-left-color:${getCategoryColor(item.category)}">
+          <div class="gear-card" draggable="true" data-id="${escapeHtml(item.id)}" data-source="locker" style="border-left-color:${getCategoryColor(item.category)}">
+            <span class="gear-icon" aria-hidden="true">${getGearIcon(item)}</span>
             <div class="gear-info">
-              <div class="gear-name">${item.name}${badge}</div>
-              <div class="gear-meta">${getCategoryLabel(item.category)} &bull; ${fmtWeightUnit(item.weightG)} &bull; ${item.volumeL.toFixed(2)} L</div>
+              <div class="gear-name">${escapeHtml(item.name)}${escapeHtml(badge)}</div>
+              <div class="gear-meta">${escapeHtml(getCategoryLabel(item.category))} &bull; ${fmtWeightUnit(item.weightG)} &bull; ${item.volumeL.toFixed(2)} L</div>
             </div>
             <div class="gear-actions">
-              <button class="btn-pack" type="button" data-act="inc" data-id="${item.id}">+ Pack</button>
+              <button class="btn-pack" type="button" data-act="inc" data-id="${escapeHtml(item.id)}" aria-label="Pack ${escapeHtml(item.name)}">+ Pack</button>
             </div>
           </div>
         `;
       })
       .join('');
 
-    // Wire dragstart and buttons
-    document.querySelectorAll('.gear-card[draggable="true"]').forEach((card) => {
-      card.addEventListener('dragstart', (e) => {
-        e.dataTransfer.setData('text/plain', card.dataset.id);
-        e.dataTransfer.setData('application/x-source', card.dataset.source);
-      });
-    });
+  }
 
-    document.querySelectorAll('[data-act="inc"]').forEach((btn) => {
-      btn.addEventListener('click', () => adjustQty(btn.dataset.id, 1));
+  function renderSuitcaseDetail(evalRes) {
+    const selectedItem = evalRes.packedDetails.find((item) => item.id === selectedTileId);
+    if (!selectedItem) selectedTileId = null;
+    const detail = document.getElementById('suitcaseDetail');
+    detail.hidden = !selectedItem;
+    detail.textContent = selectedItem
+      ? `${selectedItem.name} × ${selectedItem.qty} · ${selectedItem.totalVolumeL.toFixed(2)} L · ${fmtWeightUnit(selectedItem.totalWeightG)}`
+      : '';
+    document.querySelectorAll('.suitcase-tile').forEach((tile) => {
+      tile.setAttribute('aria-pressed', String(tile.dataset.id === selectedTileId));
     });
-    document.querySelectorAll('[data-act="dec"]').forEach((btn) => {
-      btn.addEventListener('click', () => adjustQty(btn.dataset.id, -1));
-    });
+  }
+
+  function renderSuitcase(evalRes) {
+    const { packedDetails, capacityL, gearVolumeL, volumeMarginL, volumeUtilPct, isOvervolume, totalPieces } = evalRes;
+    const layout = document.getElementById('suitcaseLayout');
+    const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL);
+    layout.innerHTML = tiles.map(({ item, x, y, width, height }) => {
+      const label = `${item.name} × ${item.qty} · ${item.totalVolumeL.toFixed(2)} L`;
+      return `
+        <button class="suitcase-tile" type="button" draggable="true" data-source="packed"
+          data-act="inspect" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)}"
+          title="${escapeHtml(label)}" style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)}">
+          <span class="tile-icon" aria-hidden="true">${getGearIcon(item)}</span>
+          <span class="tile-name" aria-hidden="true">${escapeHtml(item.name)}</span>
+        </button>`;
+    }).join('');
+
+    document.getElementById('packedDropzone').classList.toggle('suitcase-over', isOvervolume);
+    document.getElementById('suitcaseEmpty').hidden = tiles.length > 0;
+    document.getElementById('suitcasePercent').textContent = `${Math.round(volumeUtilPct)}% full`;
+    document.getElementById('suitcaseRoom').textContent =
+      `${Math.abs(volumeMarginL).toFixed(1)} L ${isOvervolume ? 'over capacity' : 'free'}`;
+    document.getElementById('suitcaseUsed').textContent =
+      `${gearVolumeL.toFixed(1)} / ${capacityL.toFixed(1)} L estimated`;
+    document.getElementById('suitcasePieces').textContent = `(${totalPieces})`;
+    renderSuitcaseDetail(evalRes);
   }
 
   function renderManifestTable(evalRes) {
@@ -473,9 +556,9 @@
         const share = evalRes.gearWeightG > 0 ? (item.totalWeightG / evalRes.gearWeightG) * 100 : 0;
         return `
           <tr>
-            <td>${item.name}</td>
-            <td>${getCategoryLabel(item.category)}</td>
-            <td>${item.qty}</td>
+            <td>${escapeHtml(item.name)}</td>
+            <td>${escapeHtml(getCategoryLabel(item.category))}</td>
+            <td>${escapeHtml(item.qty)}</td>
             <td>${fmtWeightUnit(item.weightG)}</td>
             <td>${fmtWeightUnit(item.totalWeightG)}</td>
             <td>${item.volumeL.toFixed(2)} L</td>
@@ -520,6 +603,7 @@
     renderMetrics(evalRes);
     renderBars(evalRes);
     renderChecklist(evalRes);
+    renderSuitcase(evalRes);
     renderBoards(evalRes);
     renderManifestTable(evalRes);
     persistState(state);
