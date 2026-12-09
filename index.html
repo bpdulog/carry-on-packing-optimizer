@@ -49,11 +49,32 @@
           <h2 id="suitcaseHeading">Your suitcase</h2>
           <span class="suitcase-percent" id="suitcasePercent"></span>
         </div>
-        <div class="suitcase-stage">
-          <div class="suitcase">
-            <div class="suitcase-interior">
-              <div class="suitcase-layout" id="suitcaseLayout" role="group" aria-label="Suitcase volume layout"></div>
-              <p class="suitcase-empty" id="suitcaseEmpty" hidden>Drop gear here</p>
+        <div class="suitcase-stage" id="suitcaseStage">
+          <div class="suitcase-stage-head">
+            <span class="rotate-hint">Drag the case to turn it</span>
+            <div class="rotate-actions" aria-label="Suitcase view controls">
+              <button class="rotate-button" type="button" data-rotate="-14" aria-label="Rotate suitcase left" title="Rotate left">↶</button>
+              <button class="rotate-button" type="button" data-rotate="14" aria-label="Rotate suitcase right" title="Rotate right">↷</button>
+              <button class="rotate-reset" id="resetSuitcaseView" type="button">Reset view</button>
+            </div>
+          </div>
+          <div class="suitcase-viewport" id="suitcaseViewport">
+            <div class="suitcase-scene" id="suitcaseScene">
+              <div class="suitcase-object" id="suitcaseObject">
+                <div class="suitcase-lid" aria-hidden="true">
+                  <div class="suitcase-lid-lining">
+                    <span class="lid-pocket"></span>
+                    <span class="lid-strap lid-strap-one"></span>
+                    <span class="lid-strap lid-strap-two"></span>
+                  </div>
+                </div>
+                <div class="suitcase-base">
+                  <div class="suitcase-interior">
+                    <div class="suitcase-layout" id="suitcaseLayout" role="group" aria-label="Suitcase volume layout"></div>
+                    <p class="suitcase-empty" id="suitcaseEmpty" hidden>Drop gear here</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

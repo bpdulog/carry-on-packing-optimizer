@@ -80,6 +80,14 @@
   let lastEval = null;
   let categoryFilter = 'all';
   let selectedTileId = null;
+  const suitcaseView = { pitch: 58, yaw: -16 };
+
+  function updateSuitcaseView() {
+    const object = document.getElementById('suitcaseObject');
+    if (!object) return;
+    object.style.setProperty('--case-pitch', `${suitcaseView.pitch}deg`);
+    object.style.setProperty('--case-yaw', `${suitcaseView.yaw}deg`);
+  }
 
   // Unit formatting
   function fmtWeightTotal(grams) {
@@ -285,6 +293,46 @@
 
     setupDropzone(packedZone, 'packed');
     setupDropzone(lockerZone, 'locker');
+
+    const suitcaseScene = document.getElementById('suitcaseScene');
+    let turnPointer = null;
+    let previousPointer = null;
+    suitcaseScene.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      turnPointer = e.pointerId;
+      previousPointer = { x: e.clientX, y: e.clientY };
+      suitcaseScene.classList.add('is-turning');
+      suitcaseScene.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    suitcaseScene.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== turnPointer) return;
+      suitcaseView.yaw = Math.max(-80, Math.min(80, suitcaseView.yaw + (e.clientX - previousPointer.x) * 0.42));
+      suitcaseView.pitch = Math.max(38, Math.min(72, suitcaseView.pitch + (e.clientY - previousPointer.y) * 0.28));
+      previousPointer = { x: e.clientX, y: e.clientY };
+      updateSuitcaseView();
+    });
+    const stopTurning = (e) => {
+      if (e.pointerId !== turnPointer) return;
+      turnPointer = null;
+      previousPointer = null;
+      suitcaseScene.classList.remove('is-turning');
+    };
+    suitcaseScene.addEventListener('pointerup', stopTurning);
+    suitcaseScene.addEventListener('pointercancel', stopTurning);
+
+    document.querySelectorAll('.rotate-button[data-rotate]').forEach((button) => {
+      button.addEventListener('click', () => {
+        suitcaseView.yaw = Math.max(-80, Math.min(80, suitcaseView.yaw + Number(button.dataset.rotate)));
+        updateSuitcaseView();
+      });
+    });
+    document.getElementById('resetSuitcaseView').addEventListener('click', () => {
+      suitcaseView.pitch = 58;
+      suitcaseView.yaw = -16;
+      updateSuitcaseView();
+    });
+    updateSuitcaseView();
 
     board.addEventListener('click', (e) => {
       const button = e.target.closest('button[data-act]');
@@ -532,7 +580,7 @@
       return `
         <button class="suitcase-tile" type="button" draggable="true" data-source="packed"
           data-act="inspect" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)}"
-          title="${escapeHtml(label)}" style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)}">
+          title="${escapeHtml(label)}" style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)};--tile-depth:${Math.min(28, Math.max(9, Math.sqrt(item.totalVolumeL) * 10)).toFixed(0)}px">
           <span class="tile-icon" aria-hidden="true">${getGearIcon(item)}</span>
           <span class="tile-name" aria-hidden="true">${escapeHtml(item.name)}</span>
         </button>`;
