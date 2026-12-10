@@ -61,15 +61,22 @@
           <div class="suitcase-viewport" id="suitcaseViewport">
             <div class="suitcase-scene" id="suitcaseScene">
               <div class="suitcase-object" id="suitcaseObject">
+                <div class="case-shadow" aria-hidden="true"></div>
+                <div class="case-shell" id="suitcaseShell" aria-hidden="true"></div>
+                <div class="case-hardware" aria-hidden="true">
+                  <span class="case-wheel case-wheel-left"></span>
+                  <span class="case-wheel case-wheel-right"></span>
+                  <span class="case-handle"></span>
+                </div>
                 <div class="suitcase-lid" aria-hidden="true">
                   <div class="suitcase-lid-lining">
                     <span class="lid-pocket"></span>
-                    <span class="lid-strap lid-strap-one"></span>
-                    <span class="lid-strap lid-strap-two"></span>
                   </div>
                 </div>
                 <div class="suitcase-base">
                   <div class="suitcase-interior">
+                    <span class="case-strap case-strap-one" aria-hidden="true"></span>
+                    <span class="case-strap case-strap-two" aria-hidden="true"></span>
                     <div class="suitcase-layout" id="suitcaseLayout" role="group" aria-label="Suitcase volume layout"></div>
                     <p class="suitcase-empty" id="suitcaseEmpty" hidden>Drop gear here</p>
                   </div>
@@ -93,13 +100,23 @@
       <article class="board-panel dropzone" id="lockerDropzone" aria-label="Gear Staging Locker">
         <div class="board-head">
           <h2>Gear locker</h2>
+          <span class="locker-count" id="lockerCount" role="status"></span>
+        </div>
+        <div class="locker-filters">
+          <input type="search" id="gearSearch" aria-label="Search gear" placeholder="Search gear…">
           <select id="categoryFilterSelect" aria-label="Filter gear category">
-            <option value="all">All Categories</option>
+            <option value="all">All categories</option>
             <option value="clothing">Clothing &amp; Layering</option>
             <option value="footwear">Footwear</option>
             <option value="tech">Tech &amp; Power</option>
             <option value="toiletries">Toiletries &amp; Meds</option>
             <option value="edc">Documents &amp; EDC</option>
+          </select>
+          <select id="fitFilterSelect" aria-label="Filter gear by fit">
+            <option value="all">All fits</option>
+            <option value="women">Women’s + shared</option>
+            <option value="men">Men’s + shared</option>
+            <option value="shared">Shared gear</option>
           </select>
         </div>
         <div class="module-list" id="lockerList"></div>

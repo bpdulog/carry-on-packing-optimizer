@@ -78,9 +78,9 @@
 
   let state = loadInitialState();
   let lastEval = null;
-  let categoryFilter = 'all';
   let selectedTileId = null;
-  const suitcaseView = { pitch: 58, yaw: -16 };
+  const defaultSuitcaseView = { pitch: 39, yaw: -9 };
+  const suitcaseView = { ...defaultSuitcaseView };
 
   function updateSuitcaseView() {
     const object = document.getElementById('suitcaseObject');
@@ -226,10 +226,9 @@
       });
     });
 
-    document.getElementById('categoryFilterSelect').addEventListener('change', (e) => {
-      categoryFilter = e.target.value;
-      renderBoards(lastEval);
-    });
+    document.getElementById('categoryFilterSelect').addEventListener('change', renderLocker);
+    document.getElementById('fitFilterSelect').addEventListener('change', renderLocker);
+    document.getElementById('gearSearch').addEventListener('input', renderLocker);
 
     document.getElementById('customItemForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -295,10 +294,16 @@
     setupDropzone(lockerZone, 'locker');
 
     const suitcaseScene = document.getElementById('suitcaseScene');
+    const shell = document.getElementById('suitcaseShell');
+    for (let i = 0; i <= 36; i += 1) {
+      const ring = document.createElement('span');
+      ring.style.setProperty('--slice', i / 36);
+      shell.append(ring);
+    }
     let turnPointer = null;
     let previousPointer = null;
     suitcaseScene.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (turnPointer !== null || e.button !== 0 || e.target.closest('button')) return;
       turnPointer = e.pointerId;
       previousPointer = { x: e.clientX, y: e.clientY };
       suitcaseScene.classList.add('is-turning');
@@ -307,8 +312,8 @@
     });
     suitcaseScene.addEventListener('pointermove', (e) => {
       if (e.pointerId !== turnPointer) return;
-      suitcaseView.yaw = Math.max(-80, Math.min(80, suitcaseView.yaw + (e.clientX - previousPointer.x) * 0.42));
-      suitcaseView.pitch = Math.max(38, Math.min(72, suitcaseView.pitch + (e.clientY - previousPointer.y) * 0.28));
+      suitcaseView.yaw = Math.max(-42, Math.min(42, suitcaseView.yaw + (e.clientX - previousPointer.x) * 0.42));
+      suitcaseView.pitch = Math.max(26, Math.min(58, suitcaseView.pitch + (e.clientY - previousPointer.y) * 0.28));
       previousPointer = { x: e.clientX, y: e.clientY };
       updateSuitcaseView();
     });
@@ -320,16 +325,16 @@
     };
     suitcaseScene.addEventListener('pointerup', stopTurning);
     suitcaseScene.addEventListener('pointercancel', stopTurning);
+    suitcaseScene.addEventListener('lostpointercapture', stopTurning);
 
     document.querySelectorAll('.rotate-button[data-rotate]').forEach((button) => {
       button.addEventListener('click', () => {
-        suitcaseView.yaw = Math.max(-80, Math.min(80, suitcaseView.yaw + Number(button.dataset.rotate)));
+        suitcaseView.yaw = Math.max(-42, Math.min(42, suitcaseView.yaw + Number(button.dataset.rotate)));
         updateSuitcaseView();
       });
     });
     document.getElementById('resetSuitcaseView').addEventListener('click', () => {
-      suitcaseView.pitch = 58;
-      suitcaseView.yaw = -16;
+      Object.assign(suitcaseView, defaultSuitcaseView);
       updateSuitcaseView();
     });
     updateSuitcaseView();
@@ -514,7 +519,6 @@
 
   function renderBoards(evalRes) {
     const packedList = document.getElementById('packedList');
-    const lockerList = document.getElementById('lockerList');
 
     if (evalRes.packedDetails.length === 0) {
       packedList.innerHTML = `<p class="drop-hint">Your carry-on is empty. Drag modules from the locker or click + Pack.</p>`;
@@ -536,7 +540,22 @@
         .join('');
     }
 
-    const available = getAllItems().filter((item) => categoryFilter === 'all' || item.category === categoryFilter);
+    renderLocker();
+  }
+
+  function renderLocker(event) {
+    const lockerList = document.getElementById('lockerList');
+    const category = document.getElementById('categoryFilterSelect').value;
+    const fit = document.getElementById('fitFilterSelect').value;
+    const searchWords = (value) => value.toLowerCase().replace(/[’']/g, '').match(/[\p{L}\p{N}]+/gu) || [];
+    const terms = searchWords(document.getElementById('gearSearch').value);
+    const available = getAllItems().filter((item) => {
+      const name = searchWords(item.name);
+      return (category === 'all' || item.category === category)
+        && (fit === 'all' || !item.fit || item.fit === fit)
+        && terms.every((term) => name.some((word) => word.startsWith(term)));
+    });
+    document.getElementById('lockerCount').textContent = `${available.length} ${available.length === 1 ? 'item' : 'items'}`;
     lockerList.innerHTML = available
       .map((item) => {
         const packedQty = state.packed[item.id] || 0;
@@ -554,8 +573,8 @@
           </div>
         `;
       })
-      .join('');
-
+      .join('') || '<p class="drop-hint">No gear matches these filters.</p>';
+    if (event) lockerList.scrollTop = 0;
   }
 
   function renderSuitcaseDetail(evalRes) {
@@ -574,16 +593,26 @@
   function renderSuitcase(evalRes) {
     const { packedDetails, capacityL, gearVolumeL, volumeMarginL, volumeUtilPct, isOvervolume, totalPieces } = evalRes;
     const layout = document.getElementById('suitcaseLayout');
-    const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL);
+    const object = document.getElementById('suitcaseObject');
+    const { lengthIn, widthIn, heightIn } = state.bag;
+    const aspect = Math.max(0.8, Math.min(3, lengthIn / widthIn));
+    const depthRatio = Math.max(0.045, Math.min(0.15, 0.32 * heightIn / lengthIn));
+    object.style.setProperty('--case-aspect', aspect);
+    object.style.setProperty('--case-depth-ratio', depthRatio);
+    const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL, aspect);
     layout.innerHTML = tiles.map(({ item, x, y, width, height }) => {
       const label = `${item.name} × ${item.qty} · ${item.totalVolumeL.toFixed(2)} L`;
       return `
-        <button class="suitcase-tile" type="button" draggable="true" data-source="packed"
-          data-act="inspect" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)}"
-          title="${escapeHtml(label)}" style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)};--tile-depth:${Math.min(28, Math.max(9, Math.sqrt(item.totalVolumeL) * 10)).toFixed(0)}px">
-          <span class="tile-icon" aria-hidden="true">${getGearIcon(item)}</span>
-          <span class="tile-name" aria-hidden="true">${escapeHtml(item.name)}</span>
-        </button>`;
+        <div class="suitcase-slot" data-category="${escapeHtml(item.category)}"
+          style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)};--tile-depth:${Math.min(14, 4 + Math.sqrt(item.totalVolumeL) * 3).toFixed(0)}px">
+          <span class="tile-side tile-side-front" aria-hidden="true"></span>
+          <span class="tile-side tile-side-left" aria-hidden="true"></span>
+          <span class="tile-side tile-side-right" aria-hidden="true"></span>
+          <button class="suitcase-tile" type="button" draggable="true" data-source="packed"
+            data-act="inspect" data-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}">
+            <span class="tile-name" aria-hidden="true">${escapeHtml(item.name)}</span>
+          </button>
+        </div>`;
     }).join('');
 
     document.getElementById('packedDropzone').classList.toggle('suitcase-over', isOvervolume);
