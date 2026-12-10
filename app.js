@@ -602,9 +602,14 @@
     const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL, aspect);
     layout.innerHTML = tiles.map(({ item, x, y, width, height }) => {
       const label = `${item.name} × ${item.qty} · ${item.totalVolumeL.toFixed(2)} L`;
+      const fabricColors = ['#b8b3a6', '#687680', '#d4c9b5', '#53645d', '#8a8e8b', '#a59a89'];
+      const colorIndex = Array.from(item.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % fabricColors.length;
+      const objectColor = item.category === 'clothing' ? fabricColors[colorIndex] : {
+        footwear: '#736a5e', tech: '#414b4d', toiletries: '#b1afa2', edc: '#777e70'
+      }[item.category] || '#8b8d80';
       return `
         <div class="suitcase-slot" data-category="${escapeHtml(item.category)}"
-          style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${getCategoryColor(item.category)};--tile-depth:${Math.min(14, 4 + Math.sqrt(item.totalVolumeL) * 3).toFixed(0)}px">
+          style="left:${x * 100}%;top:${y * 100}%;width:${width * 100}%;height:${height * 100}%;--tile-color:${objectColor};--tile-depth:${Math.min(12, 3 + Math.sqrt(item.totalVolumeL) * 3).toFixed(0)}px">
           <span class="tile-side tile-side-front" aria-hidden="true"></span>
           <span class="tile-side tile-side-left" aria-hidden="true"></span>
           <span class="tile-side tile-side-right" aria-hidden="true"></span>

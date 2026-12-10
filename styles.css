@@ -723,17 +723,17 @@ input:focus {
   inset: calc((1 - var(--slice)) * 5px);
   border: clamp(5px, 1.7cqw, 10px) solid;
   border-color:
-    color-mix(in srgb, #162c29, #59766b calc(var(--slice) * 80%))
-    color-mix(in srgb, #142a26, #638071 calc(var(--slice) * 76%))
-    color-mix(in srgb, #172e29, #66897b calc(var(--slice) * 90%))
-    color-mix(in srgb, #142a26, #415d52 calc(var(--slice) * 80%));
+    color-mix(in srgb, #202a27, #6a766e calc(var(--slice) * 65%))
+    color-mix(in srgb, #192521, #65746a calc(var(--slice) * 66%))
+    color-mix(in srgb, #1b2622, #77857a calc(var(--slice) * 75%))
+    color-mix(in srgb, #1b2622, #536159 calc(var(--slice) * 72%));
   transform: translateZ(calc(var(--slice) * var(--case-depth)));
 }
 
 .case-shell > span:last-child {
-  border-style: dashed;
-  outline: 2px solid #1b302b;
-  outline-offset: -2px;
+  border-color: #36443d #35423c #293730 #36443d;
+  outline: 1px solid #a9b0a2;
+  outline-offset: -3px;
 }
 
 .drag-over .case-shell > span:last-child {
@@ -750,10 +750,9 @@ input:focus {
 .suitcase-interior,
 .suitcase-lid-lining {
   background:
-    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, #0001 0 1px, transparent 1px 3px),
-    linear-gradient(150deg, #babcab, #909986 65%, #adb3a1);
-  box-shadow: inset 0 0 15px 3px #22382b65;
+    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 4px),
+    linear-gradient(150deg, #c5c2b7, #aaa99e 65%, #bcbcb0);
+  box-shadow: inset 0 0 22px 5px #202c2580, inset 0 0 4px #1a2820;
 }
 
 .suitcase-interior {
@@ -819,13 +818,13 @@ input:focus {
 .lid-pocket {
   position: absolute;
   inset: 19% 9% 12%;
-  border: 2px solid #5a695e;
-  border-top: 6px solid #394a42;
+  border: 2px solid #6d756a;
+  border-top: 4px solid #455049;
   border-radius: 9px 9px 14px 14px;
   background:
-    repeating-linear-gradient(45deg, #22383144 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(-45deg, #22383144 0 1px, transparent 1px 4px),
-    #75857447;
+    repeating-linear-gradient(45deg, #26382f22 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, #26382f22 0 1px, transparent 1px 5px),
+    #c2c3b477;
   box-shadow: inset 0 0 12px #243e3650;
 }
 
@@ -881,15 +880,20 @@ input:focus {
 .suitcase-tile,
 .tile-side {
   position: absolute;
-  inset: 1px;
+  inset: 2px;
 }
 
 .tile-side {
-  border-radius: 2px;
+  border-radius: 4px;
   background:
     repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 3px),
     color-mix(in srgb, var(--tile-color), #14251f 45%);
   pointer-events: none;
+}
+
+[data-category="clothing"] > .tile-side {
+  border-radius: 35%;
+  background: linear-gradient(#ffffff16, #17231b55), var(--tile-color);
 }
 
 .tile-side-front {
@@ -922,12 +926,12 @@ input:focus {
   min-height: 0;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 13% 10% 12% 9%;
   background:
-    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 3px),
-    linear-gradient(145deg, #fff3, transparent 36%, #0004),
-    color-mix(in srgb, var(--tile-color), #727c68 25%);
-  box-shadow: inset 0 0 0 1px #172a2577, inset 1px 2px 3px #fff3;
+    linear-gradient(12deg, transparent 35%, #1e25201a 38%, transparent 42%),
+    linear-gradient(165deg, #ffffff30, transparent 30%, #1b242029 72%, #ffffff16),
+    var(--tile-color);
+  box-shadow: inset 0 1px 3px #ffffff70, inset 0 -3px 5px #1c231e55, 1px 3px 5px #18241e66;
   color: #fff;
   font: inherit;
   cursor: grab;
@@ -937,23 +941,51 @@ input:focus {
 
 .suitcase-tile::before {
   position: absolute;
-  inset: 12% 8%;
-  border: 1px dashed #fffc;
-  border-radius: 4px;
-  opacity: 0.5;
+  inset: 20% 8%;
+  border-top: 1px solid #ffffff50;
+  border-bottom: 1px solid #18241e30;
+  border-radius: 35%;
   content: '';
   pointer-events: none;
 }
 
-[data-category="tech"] > .suitcase-tile::before {
-  inset: 12% 14% auto;
-  border-style: solid;
+[data-category="clothing"] > .suitcase-tile::after {
+  position: absolute;
+  inset: 9% 14% 12%;
+  border-radius: 12%;
+  background: linear-gradient(170deg, transparent 20%, #fff2 24%, transparent 28%, transparent 65%, #14221d20 70%, transparent 75%);
+  content: '';
+  pointer-events: none;
 }
 
-[data-category="footwear"] > .suitcase-tile::before {
-  inset: 18% 15%;
-  border-width: 2px;
-  border-radius: 50% 35% 38% 42%;
+[data-category="tech"] > .suitcase-tile {
+  border-radius: 5%;
+  background: linear-gradient(145deg, #fff4, transparent 25%, #1118), var(--tile-color);
+  box-shadow: inset 0 0 0 2px #2c3332, inset 0 0 0 3px #a8b2aa55, 1px 3px 5px #18241e66;
+}
+
+[data-category="tech"] > .suitcase-tile::before {
+  inset: 12% 14%;
+  border: 1px solid #bfc9c330;
+  border-radius: 3px;
+}
+
+[data-category="footwear"] > .suitcase-tile {
+  border-radius: 45% 30% 24% 35%;
+  background: linear-gradient(160deg, #ffffff55, transparent 45%, #171d1b66), var(--tile-color);
+}
+
+[data-category="toiletries"] > .suitcase-tile,
+[data-category="edc"] > .suitcase-tile {
+  border-radius: 15%;
+  background: linear-gradient(130deg, #fff5, transparent 30%, #202e2450), var(--tile-color);
+}
+
+[data-category="toiletries"] > .suitcase-tile::before,
+[data-category="edc"] > .suitcase-tile::before {
+  inset: 12%;
+  border: 1px solid #ffffff55;
+  border-radius: 12%;
 }
 
 .suitcase-tile:hover,
