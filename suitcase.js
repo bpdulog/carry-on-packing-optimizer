@@ -70,6 +70,7 @@
     const buttons = document.createElement('div');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const objects = new Map();
+    const departures = new Set();
     const materials = new Map();
     const geometries = new Map();
     const projected = new THREE.Vector3();
@@ -458,13 +459,23 @@
       };
     }
 
+    const removalDuration = 540;
+
+    function liftOut(node) {
+      animate(node, node.position.clone().add(new THREE.Vector3(0, 0.95, 0.45)),
+        new THREE.Vector3(0, 0, 0), node.rotation.y + 0.24, removalDuration);
+      node.userData.motion.liftingOut = true;
+    }
+
     function move(node, time) {
       const motion = node.userData.motion;
       if (!motion) return false;
       const progress = reducedMotion.matches ? 1 : Math.max(0, Math.min(1, (time - motion.started) / motion.duration));
       const eased = 1 - (1 - progress) ** 3;
       node.position.lerpVectors(motion.from, motion.to, eased);
-      node.scale.lerpVectors(motion.fromScale, motion.scale, eased);
+      // Keep the item full size until it clears the rim.
+      const shrink = motion.liftingOut ? Math.max(0, (progress - 0.55) / 0.45) : eased;
+      node.scale.lerpVectors(motion.fromScale, motion.scale, shrink);
       node.rotation.y = THREE.MathUtils.lerp(motion.fromAngle, motion.rotation, eased);
       if (progress === 1) delete node.userData.motion;
       return progress < 1;
@@ -490,13 +501,7 @@
       camera.updateProjectionMatrix();
       objects.forEach((entry, id) => {
         moving = move(entry.group, time) || moving;
-        entry.pieces.forEach((piece) => {
-          moving = move(piece, time) || moving;
-          if (piece.userData.removing && !piece.userData.motion) {
-            entry.pieces.delete(piece.userData.index);
-            disposeExclusive(piece);
-          }
-        });
+        entry.pieces.forEach((piece) => { moving = move(piece, time) || moving; });
         if (entry.removing && !entry.group.userData.motion) {
           disposeExclusive(entry.group);
           objects.delete(id);
@@ -514,6 +519,14 @@
         const targetSize = THREE.MathUtils.clamp(entry.footprint * height / span * 0.78, 16, 46);
         entry.button.style.setProperty('--gear-target', `${targetSize}px`);
       });
+      for (const piece of departures) {
+        if (move(piece, time)) {
+          moving = true;
+        } else {
+          departures.delete(piece);
+          disposeExclusive(piece);
+        }
+      }
       renderer.render(scene, camera);
       if (moving) schedule();
     }
@@ -557,11 +570,13 @@
         }
       }
       const placements = placeGear(items, capacity, w - 0.31, 1.72, rim);
-      const next = new Set();
+      const next = new Map(placements.map(({ item }) => [item.id, item.qty]));
+      const removing = Array.from(objects).some(([id, entry]) =>
+        !entry.removing && entry.quantity > (next.get(id) ?? 0));
+      const settleDelay = removing ? removalDuration * 0.7 : 0;
       for (const placement of placements) {
         const { item, shape, count, width: w, depth, x, z, turned, stackHeight } = placement;
         const base = 0;
-        next.add(item.id);
         const color = colors.get(item.id) || palette[Array.from(item.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % palette.length];
         let entry = objects.get(item.id);
         if (!entry) {
@@ -581,6 +596,19 @@
           objects.set(item.id, entry);
         }
         if (!entry.button.isConnected) buttons.append(entry.button);
+        if (!entry.removing && entry.quantity > item.qty) {
+          // For compacted stacks, lift a representative top piece even if the
+          // number of displayed layers stays the same.
+          const firstOutgoing = Math.min(count, entry.pieces.size - 1);
+          for (const [index, piece] of entry.pieces) {
+            if (index < firstOutgoing) continue;
+            gear.attach(piece);
+            entry.pieces.delete(index);
+            departures.add(piece);
+            liftOut(piece);
+          }
+        }
+        entry.quantity = item.qty;
         entry.removing = false;
         entry.top = stackHeight;
         entry.footprint = Math.min(w, depth);
@@ -591,7 +619,7 @@
         const rotation = turned ? Math.PI / 2 : 0;
         const layoutKey = [x, base, z, rotation].join('/');
         if (layoutKey !== entry.layoutKey) {
-          animate(entry.group, position, new THREE.Vector3(1, 1, 1), rotation, 310);
+          animate(entry.group, position, new THREE.Vector3(1, 1, 1), rotation, 310, settleDelay);
           entry.layoutKey = layoutKey;
         }
         const layer = stackHeight / count;
@@ -601,9 +629,8 @@
           const scale = new THREE.Vector3(w, layer, depth);
           if (!piece) {
             piece = buildPiece(shape, color);
-            piece.userData.index = index;
             piece.position.copy(position);
-            if (hasRenderedPack) {
+            if (hasRenderedPack && !removing) {
               piece.position.y += 0.75;
               piece.position.z += 0.22;
               piece.scale.copy(scale).multiplyScalar(0.52);
@@ -615,26 +642,18 @@
             entry.pieces.set(index, piece);
           }
           const pieceKey = [w, layer, depth, index].join('/');
-          if (piece.userData.layoutKey !== pieceKey || piece.userData.removing) {
-            piece.userData.removing = false;
+          if (piece.userData.layoutKey !== pieceKey) {
             piece.userData.layoutKey = pieceKey;
-            animate(piece, position, scale, 0, 380);
+            animate(piece, position, scale, 0, 380, settleDelay);
           }
         }
-        entry.pieces.forEach((piece, index) => {
-          if (index < count || piece.userData.removing) return;
-          piece.userData.removing = true;
-          animate(piece, piece.position.clone().add(new THREE.Vector3(0, 0.65, 0.18)),
-            new THREE.Vector3(0, 0, 0), 0.3, 250);
-        });
       }
       objects.forEach((entry, id) => {
         if (next.has(id) || entry.removing) return;
         entry.button.remove();
         entry.removing = true;
         entry.layoutKey = null;
-        animate(entry.group, entry.group.position.clone().add(new THREE.Vector3(0, 0.75, 0.25)),
-          new THREE.Vector3(0, 0, 0), entry.group.rotation.y + 0.24, 280);
+        liftOut(entry.group);
       });
       document.getElementById('suitcaseEmpty').hidden = placements.length > 0;
       host.classList.toggle('is-empty', placements.length === 0);
