@@ -709,10 +709,10 @@ input:focus {
 }
 
 .case-shadow {
-  background: #202c2590;
-  box-shadow: 0 8px 24px 14px #343b2a4d;
-  filter: blur(13px);
-  transform: translate3d(4%, 8%, -15px);
+  background: #202c2540;
+  box-shadow: 0 12px 26px 10px #343b2a38;
+  filter: blur(10px);
+  transform: translate3d(2%, 5%, -15px);
   pointer-events: none;
 }
 
@@ -750,9 +750,10 @@ input:focus {
 .suitcase-interior,
 .suitcase-lid-lining {
   background:
-    repeating-linear-gradient(0deg, #fff1 0 1px, transparent 1px 4px),
-    linear-gradient(150deg, #c5c2b7, #aaa99e 65%, #bcbcb0);
-  box-shadow: inset 0 0 22px 5px #202c2580, inset 0 0 4px #1a2820;
+    repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(90deg, #59625708 0 1px, transparent 1px 4px),
+    linear-gradient(150deg, #d0cdbf, #b6b4a8 65%, #c7c5b8);
+  box-shadow: inset 0 0 26px 7px #202c2560, inset 0 0 4px #1a2820;
 }
 
 .suitcase-interior {
@@ -937,6 +938,14 @@ input:focus {
   cursor: grab;
   container-type: size;
   transform: translateZ(var(--tile-depth));
+  transition: filter 160ms ease, transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease;
+}
+
+.suitcase-tile:hover,
+.suitcase-tile:focus-visible,
+.suitcase-tile[aria-pressed="true"] {
+  transform: translateZ(calc(var(--tile-depth) + 5px)) scale(1.025);
+  box-shadow: inset 0 1px 3px #ffffff80, inset 0 -3px 5px #1c231e55, 0 7px 10px #18241e70;
 }
 
 .suitcase-tile::before {
@@ -951,9 +960,11 @@ input:focus {
 
 [data-category="clothing"] > .suitcase-tile::after {
   position: absolute;
-  inset: 9% 14% 12%;
-  border-radius: 12%;
-  background: linear-gradient(170deg, transparent 20%, #fff2 24%, transparent 28%, transparent 65%, #14221d20 70%, transparent 75%);
+  inset: 12% 18% 14%;
+  border: 1px solid #ffffff28;
+  border-radius: 14% 14% 24% 24%;
+  background: linear-gradient(90deg, transparent 0 19%, #ffffff20 20% 22%, transparent 23% 77%, #17231c18 78% 80%, transparent 81%), linear-gradient(170deg, transparent 20%, #fff3 24%, transparent 28%, transparent 65%, #14221d20 70%, transparent 75%);
+  box-shadow: inset 0 0 0 1px #18241c12;
   content: '';
   pointer-events: none;
 }
@@ -994,6 +1005,51 @@ input:focus {
   outline: 2px solid #fff;
   outline-offset: -2px;
   filter: brightness(1.14);
+}
+
+.has-webgl .suitcase-object { display: none; }
+
+.suitcase-canvas,
+.suitcase-targets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.suitcase-targets { pointer-events: none; }
+
+.suitcase-targets > .suitcase-target {
+  inset: auto;
+  width: var(--gear-target, 20px);
+  height: var(--gear-target, 20px);
+  border-radius: 30%;
+  background: transparent;
+  box-shadow: none;
+  transform: translate(-50%, -50%);
+  transition: none;
+  pointer-events: none;
+}
+
+.suitcase-targets > .suitcase-target::before { content: none; }
+
+.suitcase-targets > .suitcase-target:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 1px #213934;
+  background: #fff2;
+}
+
+.suitcase-scene.has-webgl.is-empty::after {
+  content: 'Drop gear here';
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--forest-deep);
+  font-size: 0.8rem;
+  font-weight: 700;
+  pointer-events: none;
 }
 
 .tile-name {
@@ -1346,4 +1402,5 @@ tbody tr:nth-child(even) {
 
 @media (prefers-reduced-motion: reduce) {
   .suitcase-object { transition: none; }
+  .suitcase-tile { transition: none; }
 }

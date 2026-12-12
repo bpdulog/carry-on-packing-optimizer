@@ -79,10 +79,12 @@
   let state = loadInitialState();
   let lastEval = null;
   let selectedTileId = null;
+  let suitcase3D = null;
   const defaultSuitcaseView = { pitch: 39, yaw: -9 };
   const suitcaseView = { ...defaultSuitcaseView };
 
   function updateSuitcaseView() {
+    suitcase3D?.setView(suitcaseView);
     const object = document.getElementById('suitcaseObject');
     if (!object) return;
     object.style.setProperty('--case-pitch', `${suitcaseView.pitch}deg`);
@@ -303,7 +305,7 @@
     let turnPointer = null;
     let previousPointer = null;
     suitcaseScene.addEventListener('pointerdown', (e) => {
-      if (turnPointer !== null || e.button !== 0 || e.target.closest('button')) return;
+      if (turnPointer !== null || e.button !== 0 || e.target.closest('button, [draggable="true"]')) return;
       turnPointer = e.pointerId;
       previousPointer = { x: e.clientX, y: e.clientY };
       suitcaseScene.classList.add('is-turning');
@@ -599,8 +601,11 @@
     const depthRatio = Math.max(0.045, Math.min(0.15, 0.32 * heightIn / lengthIn));
     object.style.setProperty('--case-aspect', aspect);
     object.style.setProperty('--case-depth-ratio', depthRatio);
-    const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL, aspect);
-    layout.innerHTML = tiles.map(({ item, x, y, width, height }) => {
+    if (suitcase3D) {
+      suitcase3D.update(packedDetails, capacityL, aspect, depthRatio);
+    } else {
+      const tiles = PackingModel.layoutSuitcase(packedDetails, capacityL, aspect);
+      layout.innerHTML = tiles.map(({ item, x, y, width, height }) => {
       const label = `${item.name} × ${item.qty} · ${item.totalVolumeL.toFixed(2)} L`;
       const fabricColors = ['#b8b3a6', '#687680', '#d4c9b5', '#53645d', '#8a8e8b', '#a59a89'];
       const colorIndex = Array.from(item.id).reduce((sum, char) => sum + char.charCodeAt(0), 0) % fabricColors.length;
@@ -618,10 +623,11 @@
             <span class="tile-name" aria-hidden="true">${escapeHtml(item.name)}</span>
           </button>
         </div>`;
-    }).join('');
+      }).join('');
+      document.getElementById('suitcaseEmpty').hidden = tiles.length > 0;
+    }
 
     document.getElementById('packedDropzone').classList.toggle('suitcase-over', isOvervolume);
-    document.getElementById('suitcaseEmpty').hidden = tiles.length > 0;
     document.getElementById('suitcasePercent').textContent = `${Math.round(volumeUtilPct)}% full`;
     document.getElementById('suitcaseRoom').textContent =
       `${Math.abs(volumeMarginL).toFixed(1)} L ${isOvervolume ? 'over capacity' : 'free'}`;
@@ -694,4 +700,19 @@
   syncControlsFromState();
   bindEvents();
   recalculate();
+  if (window.WebGL2RenderingContext) {
+    import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')
+      .then((THREE) => {
+        suitcase3D = window.createSuitcaseScene(THREE, document.getElementById('suitcaseScene'), () => {
+          suitcase3D = null;
+          renderSuitcase(lastEval);
+        });
+        updateSuitcaseView();
+        renderSuitcase(lastEval);
+      })
+      .catch(() => {
+        suitcase3D = null;
+        renderSuitcase(lastEval);
+      });
+  }
 })();
